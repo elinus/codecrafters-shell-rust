@@ -13,6 +13,14 @@ fn main() {
         if input_string == "exit" {
             break;
         }
-        println!("{input_string}: command not found");
+        let input: Vec<&str>  = input_string.split(' ').collect();
+        if input[0] == "echo" {
+            for elem in input[1..].iter() {
+                print!("{} ", elem);
+            }
+            println!();
+        } else {
+            println!("{input_string}: command not found");
+        }
     }
 }
