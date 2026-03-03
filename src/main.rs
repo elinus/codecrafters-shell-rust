@@ -1,7 +1,9 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 use std::{env, fs};
-use std::os::unix::fs::PermissionsExt;
+use std::process::Command;
+
+const BUILTINS: &[&str] = &["exit", "echo", "type"];
 
 fn is_executable(path: &std::path::Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -10,72 +12,71 @@ fn is_executable(path: &std::path::Path) -> bool {
         .unwrap_or(false)
 }
 
-struct CommandPath {
-    path: Option<String>
-}
-
-fn check_in_path(command_name: &str) -> Option<CommandPath> {
-    // println!("check_in_path: {}", command_name);
+fn find_in_path(command_name: &str) -> Option<String> {
     let paths = env::var_os("PATH")?;
     for dir in env::split_paths(&paths) {
         for entry in fs::read_dir(dir).ok()?.flatten() {
             let path = entry.path();
             let name = path.file_name().and_then(|n| n.to_str());
-            // println!("{}", name.unwrap_or(""));
             if path.is_file() && is_executable(&path) && name == Some(command_name) {
-                return Some(CommandPath {
-                    path: Some(path.to_string_lossy().into_owned()),
-                });
+                return Some(path.to_string_lossy().into_owned());
             }
         }
     }
-
     None
 }
 
-fn main() {
+fn handle_echo(args: &[&str]) {
+    println!("{}", args.join(" "));
+}
 
+fn handle_type(args: &[&str]) {
+    for cmd in args {
+        if BUILTINS.contains(cmd) {
+            println!("{} is a shell builtin", cmd);
+        } else if let Some(path) = find_in_path(cmd) {
+            println!("{} is {}", cmd, path);
+        } else {
+            println!("{}: not found", cmd);
+        }
+    }
+}
+
+fn execute_cmd(input: &[&str]) -> bool {
+    if find_in_path(input[0]).is_none() {
+        return false;
+    }
+    Command::new(input[0])
+        .args(&input[1..])
+        .spawn()
+        .and_then(|mut c| c.wait())
+        .is_ok()
+}
+
+fn main() {
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
 
-        let mut input_string = String::new();
-        io::stdin().read_line(&mut input_string)
-            .expect("Failed to read line");
+        let mut input = String::new();
+        io::stdin().read_line(&mut input).expect("Failed to read line");
 
-        let input_string = input_string.trim().to_string();
+        let input = input.trim();
+        let parts: Vec<&str> = input.split_whitespace().collect();
 
-        if input_string == "exit" {
-            break;
+        if parts.is_empty() {
+            continue;
         }
 
-        let builtins_cmds: Vec<&str> = vec!["exit", "echo", "type"];
-
-        let input: Vec<&str>  = input_string.split(' ').collect();
-
-        if input[0] == "echo" {
-            for elem in input[1..].iter() {
-                print!("{} ", elem);
-            }
-            println!();
-        } else if input[0] == "type" {
-            for cmd in input[1..].iter() {
-                if builtins_cmds.contains(cmd) {
-                    println!("{} is a shell builtin", cmd);
-                } else {
-                    if let Some(cmd_path) = check_in_path(cmd) {
-                        match cmd_path.path {
-                            Some(path) => println!("{cmd} is {path}"),
-                            None => {}
-                        }
-                    } else {
-                        println!("{}: not found", cmd);
-                    }
+        match parts[0] {
+            "exit" => break,
+            "echo" => handle_echo(&parts[1..]),
+            "type" => handle_type(&parts[1..]),
+            _ => {
+                if !execute_cmd(&parts) {
+                    println!("{}: command not found", parts[0]);
                 }
-
             }
-        } else {
-            println!("{input_string}: command not found");
         }
     }
 }
