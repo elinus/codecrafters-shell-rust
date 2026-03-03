@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use std::{env, fs};
 use std::process::Command;
 
-const BUILTINS: &[&str] = &["exit", "echo", "type"];
+const BUILTINS: &[&str] = &["exit", "echo", "type", "pwd"];
 
 fn is_executable(path: &std::path::Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -28,6 +28,12 @@ fn find_in_path(command_name: &str) -> Option<String> {
 
 fn handle_echo(args: &[&str]) {
     println!("{}", args.join(" "));
+}
+
+fn handle_pwd() {
+    if let Ok(path) = env::current_dir() {
+        println!("{}", path.display());
+    }
 }
 
 fn handle_type(args: &[&str]) {
@@ -72,6 +78,7 @@ fn main() {
             "exit" => break,
             "echo" => handle_echo(&parts[1..]),
             "type" => handle_type(&parts[1..]),
+            "pwd" => handle_pwd(),
             _ => {
                 if !execute_cmd(&parts) {
                     println!("{}: command not found", parts[0]);
