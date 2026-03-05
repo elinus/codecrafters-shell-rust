@@ -6,7 +6,7 @@ use std::process::Command;
 
 const BUILTINS: &[&str] = &["exit", "echo", "type", "pwd", "cd"];
 
-fn is_executable(path: &std::path::Path) -> bool {
+fn is_executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     fs::metadata(path)
         .map(|m| m.permissions().mode() & 0o111 != 0)
@@ -25,6 +25,21 @@ fn find_in_path(command_name: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn handle_single_quote(input: &str) {
+    if input.contains("echo") {
+        let output = input
+            .replace('\'', "")
+            .replace("echo ", "");
+        println!("{output}");
+    } else if input.contains("cat") {
+        let parts: Vec<&str> = input
+            .split(" \'")
+            .map(|part| part.trim_matches('\'').trim())
+            .collect();
+        execute_cmd(&parts);
+    }
 }
 
 fn handle_echo(args: &[&str]) {
@@ -82,6 +97,10 @@ fn main() {
         io::stdin().read_line(&mut input).expect("Failed to read line");
 
         let input = input.trim();
+        if input.contains('\'') {
+            handle_single_quote(input);
+            continue;
+        }
         let parts: Vec<&str> = input.split_whitespace().collect();
 
         if parts.is_empty() {
