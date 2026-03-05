@@ -38,7 +38,11 @@ fn handle_pwd() {
 }
 
 fn handle_cd(abs_path: &str) {
-    if Path::new(&abs_path).is_dir() {
+    if abs_path == "~" {
+        if let Some(home_dir) =  env::var_os("HOME") {
+            env::set_current_dir(home_dir).expect("Could not change current dir");
+        }
+    } else if Path::new(&abs_path).is_dir() {
         env::set_current_dir(abs_path).expect("failed to change directory");
     } else {
         println!("cd: {abs_path}: No such file or directory");
@@ -69,6 +73,7 @@ fn execute_cmd(input: &[&str]) -> bool {
 }
 
 fn main() {
+
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
