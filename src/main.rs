@@ -1,9 +1,10 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 use std::{env, fs};
+use std::path::Path;
 use std::process::Command;
 
-const BUILTINS: &[&str] = &["exit", "echo", "type", "pwd"];
+const BUILTINS: &[&str] = &["exit", "echo", "type", "pwd", "cd"];
 
 fn is_executable(path: &std::path::Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -33,6 +34,14 @@ fn handle_echo(args: &[&str]) {
 fn handle_pwd() {
     if let Ok(path) = env::current_dir() {
         println!("{}", path.display());
+    }
+}
+
+fn handle_cd(abs_path: &str) {
+    if Path::new(&abs_path).is_dir() {
+        env::set_current_dir(abs_path).expect("failed to change directory");
+    } else {
+        println!("cd: {abs_path}: No such file or directory");
     }
 }
 
@@ -79,6 +88,7 @@ fn main() {
             "echo" => handle_echo(&parts[1..]),
             "type" => handle_type(&parts[1..]),
             "pwd" => handle_pwd(),
+            "cd" => handle_cd(&parts[1]),
             _ => {
                 if !execute_cmd(&parts) {
                     println!("{}: command not found", parts[0]);
