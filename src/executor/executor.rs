@@ -15,6 +15,7 @@ pub fn execute(cmd: Command) -> bool {
             if let Err(e) = execute_with_redirect(*cmd, &stdout) {
                 eprintln!("redirection error: {}", e);
             }
+            return true;
         }
         Command::Builtin(b) => match b {
             BuiltinCmd::Exit => return false,
