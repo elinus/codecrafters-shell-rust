@@ -45,7 +45,7 @@ fn execute_with_redirect(cmd: Command, file_path: &str) -> std::io::Result<()> {
         // Builtins → write manually
         Command::Builtin(BuiltinCmd::Echo(args)) => {
             let mut f = file;
-            writeln!(f, "{:?}", echo(&args))?;
+            write!(f, "{:?}", echo(&args))?;
         }
 
         Command::Builtin(BuiltinCmd::Type(args)) => {
