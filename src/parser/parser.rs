@@ -2,7 +2,6 @@ use crate::parser::ast::{BuiltinCmd, Command};
 use crate::parser::lexer;
 
 pub fn parse(input: &str) -> Result<Command, String> {
-    // let parts: Vec<String> = shell_split(input);
     let parts  = lexer::split_shell_words(input);
 
     if parts.is_empty() {
@@ -23,28 +22,3 @@ pub fn parse(input: &str) -> Result<Command, String> {
         }),
     }
 }
-
-// fn shell_split(input: &str) -> Vec<String> {
-//     let mut result = Vec::new();
-//     let mut current = String::new();
-//     let mut in_quotes = false;
-// 
-//     for c in input.chars() {
-//         match c {
-//             '"' => in_quotes = !in_quotes,
-//             ' ' if !in_quotes => {
-//                 if !current.is_empty() {
-//                     result.push(current.clone());
-//                     current.clear();
-//                 }
-//             }
-//             _ => current.push(c),
-//         }
-//     }
-// 
-//     if !current.is_empty() {
-//         result.push(current);
-//     }
-// 
-//     result
-// }
