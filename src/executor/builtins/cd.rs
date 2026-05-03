@@ -13,6 +13,6 @@ pub fn cd(path: &str) {
             eprintln!("cd error: {}", e);
         }
     } else {
-        println!("cd: {}: No such directory", target);
+        println!("cd: {}: No such file or directory", target);
     }
 }
