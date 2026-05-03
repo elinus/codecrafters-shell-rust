@@ -1,18 +1,25 @@
-use crate::executor::builtins::BUILTINS;
-use crate::executor::{
-    builtins::{cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd},
-    external::run_external,
+use crate::{
+    executor::{
+        builtins::{BUILTINS, cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd},
+        external::run_external,
+    },
+    parser::ast::{BuiltinCmd, Command},
 };
-use crate::parser::ast::{BuiltinCmd, Command};
 
-use std::fs::File;
-use std::process::{Command as SysCmd, Stdio};
-use std::io::Write;
+use std::{
+    fs::File,
+    io::Write,
+    process::{Command as SysCmd, Stdio},
+};
 
 pub fn execute(cmd: Command) -> bool {
     match cmd {
-        Command::Redirect { cmd, stdout } => {
-            if let Err(e) = execute_with_redirect(*cmd, &stdout) {
+        Command::Redirect {
+            cmd,
+            stdout,
+            stderr,
+        } => {
+            if let Err(e) = execute_with_redirect(*cmd, stdout, stderr) {
                 eprintln!("redirection error: {}", e);
             }
             return true;
@@ -46,28 +53,58 @@ pub fn execute(cmd: Command) -> bool {
     true
 }
 
-fn execute_with_redirect(cmd: Command, file_path: &str) -> std::io::Result<()> {
-    let file = File::create(file_path)?;
-
+fn execute_with_redirect(
+    cmd: Command,
+    stdout_path: Option<String>,
+    stderr_path: Option<String>,
+) -> std::io::Result<()> {
     match cmd {
         Command::Builtin(BuiltinCmd::Echo(args)) => {
-            let mut f = file;
-            writeln!(f, "{}", echo(&args))?;
+            let output = echo(&args);
+
+            // stdout redirected? write to file, else print
+            if let Some(path) = stdout_path {
+                let mut f = File::create(path)?;
+                writeln!(f, "{output}")?;
+            } else {
+                println!("{output}");
+            }
+
+            // echo has no stderr → ignore stderr_path
         }
 
         Command::Builtin(BuiltinCmd::Type(args)) => {
-            let mut f = file;
-            for line in type_cmd(&args, BUILTINS) {
-                writeln!(f, "{line}")?;
+            let lines = type_cmd(&args, BUILTINS);
+
+            if let Some(path) = stdout_path {
+                let mut f = File::create(path)?;
+                for line in lines {
+                    writeln!(f, "{line}")?;
+                }
+            } else {
+                for line in lines {
+                    println!("{line}");
+                }
             }
         }
 
         Command::External { program, args } => {
-            SysCmd::new(program)
-                .args(args)
-                .stdout(Stdio::from(file))
-                .spawn()?
-                .wait()?;
+            let mut cmd = SysCmd::new(program);
+            cmd.args(args);
+
+            // stdout redirection
+            if let Some(path) = stdout_path {
+                let file = File::create(path)?;
+                cmd.stdout(Stdio::from(file));
+            }
+
+            // stderr redirection
+            if let Some(path) = stderr_path {
+                let file = File::create(path)?;
+                cmd.stderr(Stdio::from(file));
+            }
+
+            cmd.spawn()?.wait()?;
         }
 
         _ => {}

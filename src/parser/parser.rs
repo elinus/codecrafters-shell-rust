@@ -1,5 +1,7 @@
-use crate::parser::ast::{BuiltinCmd, Command};
-use crate::parser::lexer::split_shell_words;
+use crate::parser::{
+    ast::{BuiltinCmd, Command},
+    lexer::split_shell_words,
+};
 
 pub fn parse(input: &str) -> Result<Command, String> {
     let parts = split_shell_words(input);
@@ -8,17 +10,27 @@ pub fn parse(input: &str) -> Result<Command, String> {
         return Err("empty command".into());
     }
 
-    // support both ">" and "1>"
-    if let Some(pos) = parts.iter().position(|p| p == ">" || p == "1>") {
-        let cmd_part = &parts[..pos];
-        let file = parts.get(pos + 1)
-            .ok_or("no file specified for redirection")?
-            .clone();
+    if let Some(pos) = parts
+        .iter()
+        .position(|p| p == ">" || p == "1>" || p == "2>")
+    {
+        let op = &parts[pos];
+        let file = parts.get(pos + 1).ok_or("no file specified")?.clone();
 
-        let base = parse_command(cmd_part)?;
-        return Ok(Command::Redirect {
-            cmd: Box::new(base),
-            stdout: file,
+        let base = parse_command(&parts[..pos])?;
+
+        return Ok(match op.as_str() {
+            ">" | "1>" => Command::Redirect {
+                cmd: Box::new(base),
+                stdout: Some(file),
+                stderr: None,
+            },
+            "2>" => Command::Redirect {
+                cmd: Box::new(base),
+                stdout: None,
+                stderr: Some(file),
+            },
+            _ => unreachable!(),
         });
     }
 

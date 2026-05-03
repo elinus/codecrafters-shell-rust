@@ -1,9 +1,13 @@
 pub enum Command {
     Builtin(BuiltinCmd),
-    External { program: String, args: Vec<String> },
+    External {
+        program: String,
+        args: Vec<String>,
+    },
     Redirect {
         cmd: Box<Command>,
-        stdout: String,
+        stdout: Option<String>,
+        stderr: Option<String>,
     },
 }
 
