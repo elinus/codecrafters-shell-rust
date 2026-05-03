@@ -26,7 +26,7 @@ pub fn execute(cmd: Command) -> bool {
             BuiltinCmd::Cd(path) => cd(&path),
 
             BuiltinCmd::Echo(args) => {
-                println!("{:?}", echo(&args));
+                println!("{}", echo(&args));
             }
 
             BuiltinCmd::Type(args) => {
@@ -52,7 +52,7 @@ fn execute_with_redirect(cmd: Command, file_path: &str) -> std::io::Result<()> {
     match cmd {
         Command::Builtin(BuiltinCmd::Echo(args)) => {
             let mut f = file;
-            writeln!(f, "{:?}", echo(&args))?;
+            writeln!(f, "{}", echo(&args))?;
         }
 
         Command::Builtin(BuiltinCmd::Type(args)) => {

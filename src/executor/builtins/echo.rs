@@ -1,3 +1,3 @@
-pub fn echo(args: &[String]) {
-    println!("{}", args.join(" "));
+pub fn echo(args: &[String]) -> String {
+    args.join(" ")
 }
