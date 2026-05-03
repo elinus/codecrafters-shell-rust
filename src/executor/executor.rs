@@ -17,17 +17,25 @@ pub fn execute(cmd: Command) -> bool {
             }
             return true;
         }
+
         Command::Builtin(b) => match b {
             BuiltinCmd::Exit => return false,
+
             BuiltinCmd::Pwd => pwd(),
+
             BuiltinCmd::Cd(path) => cd(&path),
-            BuiltinCmd::Echo(args) => echo(&args),
+
+            BuiltinCmd::Echo(args) => {
+                println!("{:?}", echo(&args));
+            }
+
             BuiltinCmd::Type(args) => {
                 for line in type_cmd(&args, BUILTINS) {
                     println!("{line}");
                 }
             }
         },
+
         Command::External { program, args } => {
             if !run_external(&program, &args) {
                 println!("{}: command not found", program);
@@ -39,13 +47,12 @@ pub fn execute(cmd: Command) -> bool {
 }
 
 fn execute_with_redirect(cmd: Command, file_path: &str) -> std::io::Result<()> {
-    let file = File::create(file_path)?; // overwrite (as spec)
+    let file = File::create(file_path)?;
 
     match cmd {
-        // Builtins → write manually
         Command::Builtin(BuiltinCmd::Echo(args)) => {
             let mut f = file;
-            write!(f, "{:?}", echo(&args))?;
+            writeln!(f, "{:?}", echo(&args))?;
         }
 
         Command::Builtin(BuiltinCmd::Type(args)) => {
@@ -55,17 +62,14 @@ fn execute_with_redirect(cmd: Command, file_path: &str) -> std::io::Result<()> {
             }
         }
 
-        // External → use OS-level redirection
         Command::External { program, args } => {
             SysCmd::new(program)
                 .args(args)
-                .stdout(Stdio::from(file)) // ✅ redirect stdout
-                // stderr NOT redirected → goes to terminal
+                .stdout(Stdio::from(file))
                 .spawn()?
                 .wait()?;
         }
 
-        // For now, fallback
         _ => {}
     }
 
