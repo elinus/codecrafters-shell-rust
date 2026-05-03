@@ -71,6 +71,10 @@ fn execute_with_redirect(
             }
 
             // echo has no stderr → ignore stderr_path
+
+            if let Some(path) = stderr_path {
+                let _ = File::create(path)?;
+            }
         }
 
         Command::Builtin(BuiltinCmd::Type(args)) => {
@@ -85,6 +89,10 @@ fn execute_with_redirect(
                 for line in lines {
                     println!("{line}");
                 }
+            }
+
+            if let Some(path) = stderr_path {
+                let _ = File::create(path)?;
             }
         }
 
