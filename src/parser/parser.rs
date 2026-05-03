@@ -2,7 +2,7 @@ use crate::parser::ast::{BuiltinCmd, Command};
 use crate::parser::lexer;
 
 pub fn parse(input: &str) -> Result<Command, String> {
-    let parts  = lexer::split_shell_words(input);
+    let parts = lexer::split_shell_words(input);
 
     if parts.is_empty() {
         return Err("empty command".into());

@@ -1,7 +1,7 @@
-use std::io;
-use std::io::Write;
 use crate::executor::executor::execute;
 use crate::parser::parser::parse;
+use std::io;
+use std::io::Write;
 
 pub fn start() {
     loop {

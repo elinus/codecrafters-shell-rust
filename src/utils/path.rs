@@ -1,5 +1,5 @@
-use std::{env, fs};
 use std::path::Path;
+use std::{env, fs};
 
 pub fn find_in_path(cmd: &str) -> Option<String> {
     let paths = env::var_os("PATH")?;

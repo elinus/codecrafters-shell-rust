@@ -1,8 +1,8 @@
+use crate::executor::builtins::BUILTINS;
 use crate::executor::{
     builtins::{cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd},
-    external::run_external
+    external::run_external,
 };
-use crate::executor::builtins::BUILTINS;
 use crate::parser::ast::{BuiltinCmd, Command};
 
 pub fn execute(cmd: Command) -> bool {
@@ -16,7 +16,7 @@ pub fn execute(cmd: Command) -> bool {
                 for line in type_cmd(&args, BUILTINS) {
                     println!("{line}");
                 }
-            },
+            }
         },
         Command::External { program, args } => {
             if !run_external(&program, &args) {

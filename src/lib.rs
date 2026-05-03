@@ -1,4 +1,4 @@
-pub mod shell;
 pub mod executor;
-mod utils;
 pub mod parser;
+pub mod shell;
+mod utils;

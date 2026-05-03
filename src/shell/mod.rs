@@ -1,2 +1,2 @@
-pub mod repl;
 mod context;
+pub mod repl;
