@@ -13,7 +13,7 @@ pub fn parse(input: &str) -> Result<Command, String> {
 
     if let Some(pos) = parts
         .iter()
-        .position(|p| p == ">" || p == "1>" || p == "2>")
+        .position(|p| matches!(p.as_str(), ">" | "1>" | "2>" | ">>" | "1>>" | "2>>"))
     {
         let op = &parts[pos];
         let file = parts.get(pos + 1).ok_or("no file specified")?.clone();
