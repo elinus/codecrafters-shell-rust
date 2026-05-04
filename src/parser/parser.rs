@@ -1,3 +1,4 @@
+use crate::parser::ast::RedirectTarget;
 use crate::parser::{
     ast::{BuiltinCmd, Command},
     lexer::split_shell_words,
@@ -19,18 +20,18 @@ pub fn parse(input: &str) -> Result<Command, String> {
 
         let base = parse_command(&parts[..pos])?;
 
-        return Ok(match op.as_str() {
-            ">" | "1>" => Command::Redirect {
-                cmd: Box::new(base),
-                stdout: Some(file),
-                stderr: None,
-            },
-            "2>" => Command::Redirect {
-                cmd: Box::new(base),
-                stdout: None,
-                stderr: Some(file),
-            },
+        let (stdout, stderr) = match op.as_str() {
+            ">" | "1>" => (Some(RedirectTarget::Overwrite(file)), None),
+            ">>" | "1>>" => (Some(RedirectTarget::Append(file)), None),
+            "2>" => (None, Some(RedirectTarget::Overwrite(file))),
+            "2>>" => (None, Some(RedirectTarget::Append(file))),
             _ => unreachable!(),
+        };
+
+        return Ok(Command::Redirect {
+            cmd: Box::new(base),
+            stdout,
+            stderr,
         });
     }
 

@@ -3,11 +3,12 @@ use crate::{
         builtins::{BUILTINS, cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd},
         external::run_external,
     },
-    parser::ast::{BuiltinCmd, Command},
+    parser::ast::{BuiltinCmd, Command, RedirectTarget},
 };
 
 use std::{
     fs::File,
+    fs::OpenOptions,
     io::Write,
     process::{Command as SysCmd, Stdio},
 };
@@ -55,33 +56,33 @@ pub fn execute(cmd: Command) -> bool {
 
 fn execute_with_redirect(
     cmd: Command,
-    stdout_path: Option<String>,
-    stderr_path: Option<String>,
+    stdout: Option<RedirectTarget>,
+    stderr: Option<RedirectTarget>,
 ) -> std::io::Result<()> {
     match cmd {
+        // ---------------- BUILTIN: ECHO ----------------
         Command::Builtin(BuiltinCmd::Echo(args)) => {
             let output = echo(&args);
 
-            // stdout redirected? write to file, else print
-            if let Some(path) = stdout_path {
-                let mut f = File::create(path)?;
+            if let Some(ref target) = stdout {
+                let mut f = open_file(target)?;
                 writeln!(f, "{output}")?;
             } else {
                 println!("{output}");
             }
 
-            // echo has no stderr → ignore stderr_path
-
-            if let Some(path) = stderr_path {
-                let _ = File::create(path)?;
+            // echo has no stderr → just ensure file exists if requested
+            if let Some(ref target) = stderr {
+                let _ = open_file(target)?;
             }
         }
 
+        // ---------------- BUILTIN: TYPE ----------------
         Command::Builtin(BuiltinCmd::Type(args)) => {
             let lines = type_cmd(&args, BUILTINS);
 
-            if let Some(path) = stdout_path {
-                let mut f = File::create(path)?;
+            if let Some(ref target) = stdout {
+                let mut f = open_file(target)?;
                 for line in lines {
                     writeln!(f, "{line}")?;
                 }
@@ -91,24 +92,25 @@ fn execute_with_redirect(
                 }
             }
 
-            if let Some(path) = stderr_path {
-                let _ = File::create(path)?;
+            if let Some(ref target) = stderr {
+                let _ = open_file(target)?;
             }
         }
 
+        // ---------------- EXTERNAL ----------------
         Command::External { program, args } => {
             let mut cmd = SysCmd::new(program);
             cmd.args(args);
 
-            // stdout redirection
-            if let Some(path) = stdout_path {
-                let file = File::create(path)?;
+            // stdout
+            if let Some(ref target) = stdout {
+                let file = open_file(target)?;
                 cmd.stdout(Stdio::from(file));
             }
 
-            // stderr redirection
-            if let Some(path) = stderr_path {
-                let file = File::create(path)?;
+            // stderr
+            if let Some(ref target) = stderr {
+                let file = open_file(target)?;
                 cmd.stderr(Stdio::from(file));
             }
 
@@ -119,4 +121,15 @@ fn execute_with_redirect(
     }
 
     Ok(())
+}
+
+fn open_file(target: &RedirectTarget) -> std::io::Result<File> {
+    match target {
+        RedirectTarget::Overwrite(path) => OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(path),
+        RedirectTarget::Append(path) => OpenOptions::new().create(true).append(true).open(path),
+    }
 }

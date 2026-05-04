@@ -6,8 +6,8 @@ pub enum Command {
     },
     Redirect {
         cmd: Box<Command>,
-        stdout: Option<String>,
-        stderr: Option<String>,
+        stdout: Option<RedirectTarget>,
+        stderr: Option<RedirectTarget>,
     },
 }
 
@@ -17,4 +17,9 @@ pub enum BuiltinCmd {
     Pwd,
     Exit,
     Type(Vec<String>),
+}
+
+pub enum RedirectTarget {
+    Overwrite(String),
+    Append(String),
 }
