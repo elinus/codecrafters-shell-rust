@@ -1,6 +1,9 @@
+mod builtins;
+mod external;
+
 use crate::{
-    executor::{
-        builtins::{BUILTINS, cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd},
+    commands::{
+        builtins::{cd::cd, echo::echo, pwd::pwd, type_cmd::type_cmd, BUILTINS},
         external::run_external,
     },
     parser::ast::{BuiltinCmd, Command, RedirectTarget},
