@@ -1,9 +1,24 @@
-use rustyline::completion::{Completer, Pair};
-use rustyline::{Context, Result as RLResult};
+use rustyline::{
+    completion::{Completer, Pair},
+    highlight::Highlighter,
+    hint::Hinter,
+    validate::Validator,
+    Context, Helper,
+};
 
-pub struct ShellCompleter;
+pub struct ShellHelper;
 
-impl Completer for ShellCompleter {
+impl Helper for ShellHelper {}
+
+impl Hinter for ShellHelper {
+    type Hint = String;
+}
+
+impl Highlighter for ShellHelper {}
+
+impl Validator for ShellHelper {}
+
+impl Completer for ShellHelper {
     type Candidate = Pair;
 
     fn complete(
@@ -11,10 +26,16 @@ impl Completer for ShellCompleter {
         line: &str,
         pos: usize,
         _ctx: &Context<'_>,
-    ) -> RLResult<(usize, Vec<Pair>)> {
+    ) -> rustyline::Result<(usize, Vec<Pair>)> {
+
         let builtins = ["echo", "exit"];
 
-        let word = &line[..pos];
+        let start = line[..pos]
+            .rfind(' ')
+            .map(|i| i + 1)
+            .unwrap_or(0);
+
+        let word = &line[start..pos];
 
         let matches: Vec<Pair> = builtins
             .iter()
@@ -25,6 +46,6 @@ impl Completer for ShellCompleter {
             })
             .collect();
 
-        Ok((0, matches))
+        Ok((start, matches))
     }
 }

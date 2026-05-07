@@ -1,15 +1,16 @@
 use crate::parser::parser::parse;
-use std::io;
-use std::io::Write;
-use rustyline::{DefaultEditor, Editor};
-use rustyline::error::ReadlineError;
 use crate::commands;
+use crate::shell::completion::ShellHelper;
+use rustyline::{Editor, error::ReadlineError};
 
 
 pub fn start() {
 
-    let mut rl = DefaultEditor::new()
-        .expect("failed to initialize line editor");
+    let mut rl = Editor::<ShellHelper, _>::new()
+        .expect("failed to init editor");
+
+    rl.set_helper(Some(ShellHelper));
+
     loop {
         let readline = rl.readline("$ ");
 
